@@ -1,147 +1,140 @@
-# 🖥️ Playbook Setup Server Debian 13 — Lengkap
+# 🤖 Playbook Setup Server Debian 13 — ARAHAN UNTUK MODEL AI
 
-> Panduan langkah demi langkah untuk menyiapkan server **Debian 13 (Trixie)** daripada sifar:
-> keselamatan, firewall, Tailscale, web hosting melalui **Cloudflare Tunnel**, desktop + printing,
-> bot pemantau **Telegram**, dan backup — berdasarkan konfigurasi sebenar yang telah diuji.
+> **Dokumen ini ialah runbook untuk MODEL AI.** Ia BUKAN tutorial manusia.
+> Apabila pengguna meminta "setup server", model AI membaca dokumen ini dari atas ke bawah
+> dan melaksanakannya langkah demi langkah, sehingga selesai.
 >
-> **Untuk siapa:** sesiapa yang perlu setup server baharu (ulang proses yang sama dengan mudah).
-> **Kebenaran:** ikut turutan fasa; setiap fasa ada ujian pengesahan sebelum teruskan.
+> **Peraturan am:** ikut turutan fasa · lengkan checkbox setiap langkah · **BERHENTI** serta-merta
+> jika ada ralat yang tidak difahami · laporkan keputusan setiap fasa kepada pengguna.
 
 ---
 
-## 📑 Kandungan
+## 🎯 Peranan & skop
 
-- [Prasyarat & maklumat yang perlu dikumpul](#-prasyarat--maklumat-yang-perlu-dikumpul)
-- [Pembolehubah](#-pembolehubah)
-- [FASA 0 — Asas sistem](#-fasa-0--asas-sistem)
-- [FASA 1 — Pengguna & SSH](#-fasa-1--pengguna--ssh)
-- [FASA 2 — Hardening sistem](#-fasa-2--hardening-sistem)
-- [FASA 3 — Firewall & fail2ban](#-fasa-3--firewall--fail2ban)
-- [FASA 4 — Tailscale (pentadbiran)](#-fasa-4--tailscale-pentadbiran)
-- [FASA 5 — Docker & Compose](#-fasa-5--docker--compose)
-- [FASA 6 — Web hosting (Cloudflare Tunnel)](#-fasa-6--web-hosting-cloudflare-tunnel)
-- [FASA 7 — Desktop & printing (opsyenal)](#-fasa-7--desktop--printing-opsyenal)
-- [FASA 8 — Bot Telegram pemantau (opsyenal)](#-fasa-8--bot-telegram-pemantau-opsyenal)
-- [FASA 9 — Backup automatik](#-fasa-9--backup-automatik)
-- [FASA 10 — Remote GUI (x11vnc, opsyenal)](#-fasa-10--remote-gui-x11vnc-opsyenal)
-- [Troubleshooting (ERR)](#-troubleshooting-err)
-- [Checklist akhir](#-checklist-akhir)
-- [Lampiran — Skrip penuh](#-lampiran--skrip-penuh)
+| Perkara | Nilai |
+|---|---|
+| Sistem sasaran | Debian 13 (Trixie) — server rumah / VPS |
+| Anda (AI) melaksanakan | FASA 0–3, 5, 7–10 (ikut jawapan), Lampiran (deploy skrip) |
+| **ANDA DILARANG melaksanakan** | ⛔ **FASA 4 (Tailscale)** & ⛔ **FASA 6 (Cloudflare Tunnel)** — dilakukan **sendiri oleh pemilik**; anda hanya menyediakan prasyarat & dokumentasi |
+| Bahasa arahan | Arahan terminal dalam `code block` — salin terus ke server melalui SSH/sudo |
 
 ---
 
-## ✅ Prasyarat & maklumat yang perlu dikumpul
+## 🚫 Peraturan keras untuk AI (WAJIB patuhi)
 
-| Perkara | Contoh | Nota |
+1. **JANGAN** mendedahkan/menyimpan kata laluan, token, atau sebarang rahsia dalam fail laporan
+   atau output chat — jika pengguna berkongsi rahsia, gunakan ia terus dalam arahan tanpa mengulanginya.
+2. **JANGAN** menjalankan arahan yang merosakkan tanpa pengesahan pengguna: padam data/volume,
+   `passwd -l`, ubah suai `sshd_config`, reboot, `docker system prune`, buang fail backup.
+3. **JANGAN** membuka port ke internet tanpa justifikasi — polisi lalai: **tiada port terbuka**
+   (kecuali diminta secara khusus; SSH dari LAN + Tailscale sahaja).
+4. **JANGAN** melaksanakan FASA 4 & FASA 6 (lihat jadual skop) — sediakan sahaja maklumat yang
+   pemilik perlukan (ID, token yang perlu dijana sendiri, dsb.) dan berhenti di situ.
+5. **Sentiasa** sahkan setiap fasa (arahan `SEMAKAN:` di setiap fasa) sebelum ke fasa seterusnya.
+6. **Sentiasa** tick checkbox `✅` dalam dokumen ini (atau salinan kerja) setiap langkah selesai,
+   supaya sesi baharu boleh menyambung dari tempat terakhir.
+7. **BERHENTI & LAPOR** jika: arahan gagal 2 kali, output tidak seperti dijangka, atau anda tidak
+   pasti — jangan teka. Tunjukkan output sebenar kepada pengguna.
+8. **Rahsia fail:** fail `.env` / token → `chmod 600`; peringatkan pengguna supaya TIDAK commit
+   fail rahsia ke git.
+9. Selepas selesai semua fasa: hantar **Templat Laporan Akhir** (bahagian terakhir dokumen).
+
+---
+
+## 📝 FASA W — TEMU BUAL (tanya pengguna dahulu, sebelum apa-apa)
+
+Tanya soalan di bawah **satu per satu / dalam satu mesej**, dan rekod jawapan dalam
+**Rekod Pembolehubah**. Jangan mula FASA 0 sehingga semua soalan wajib dijawab.
+
+| # | Soalan untuk ditanya | Pilihan / kesan |
 |---|---|---|
-| Akses awal | root / sudo via console | Untuk fasa pertama |
-| Domain | `example.com` | Diurus DNS-nya di **Cloudflare** |
-| Akaun Cloudflare | login dashboard | Untuk cipta **Tunnel** (FASA 6) |
-| SSH public key | `ssh-ed25519 AAAA... laptop` | Client pentadbir |
-| Subnet LAN | `192.168.0.0/24` | Untuk rule firewall SSH |
-| IP statik server | `192.168.0.68/24` | Pilih IP yang tiada konflik (atau buat DHCP reservation di router) |
-| (Opsyenal) Telegram bot | token + chat ID | Untuk notifikasi (FASA 8) |
+| 1 | **Berapa storan/cakera untuk backup?** Ada cakera kedua, atau **1 cakera sahaja?** | 1 cakera → backup ke cakera luar/partition/NAS/awan (FASA 9). Cakera kedua → `DEST` ke situ |
+| 2 | **Nak guna GUI?** Server ini akan digunakan sebagai **PC klien** juga (menaip & printing)? | Ya → FASA 7 (desktop + printer). Tidak → headless sahaja |
+| 3 | **Printer** — jenama/model & sambungan (USB/WiFi)? | HP → `hplip`; Canon → `cnijfilter2` (lihat nota FASA 7); lain → `printer-driver-all` |
+| 4 | **Aplikasi/laman** apa yang perlu di-host? (nama, jenis: PHP/Node/SQL) | Tentukan container & susunan folder (FASA 5–6) |
+| 5 | **Siapa yang akses**, dan dari mana? (LAN / dari luar rumah) | Tentukan keperluan firewall & sama ada pemilik perlu Tailscale (FASA 3–4) |
+| 6 | **Hostname & domain** untuk server/laman? | Isi pembolehubah |
+| 7 | **SSH public key** pengguna pentadbir (atau mahu jana kunci baharu?) | Isi `authorized_keys` (FASA 1) |
 
 ---
 
-## ❓ Soalan WAJIB tanya kepada klien (sebelum mula!)
-
-> Playbook ini (terutamanya jika dijalankan oleh **AI/pembantu**) **wajib bertanya dahulu** —
-> jawapan menentukan konfigurasi yang dipasang:
-
-| # | Soalan | Kesan pada setup |
-|---|---|---|
-| 1 | **Berapa storan/cakera untuk backup?** Ada cakera kedua, atau **1 cakera sahaja?** | **1 cakera sahaja** → backup jangan disimpan pada cakera yang sama! Gunakan cakera luar USB / partition berasingan / NAS / awan (`rclone`/`restic`) — lihat **FASA 9** |
-| 2 | **Nak guna GUI?** Adakah server ini akan digunakan sebagai **PC klien** juga (menaip, printing)? | **Ya** → pasang desktop + **driver printer** (FASA 7). **Tidak** → kekal headless (lebih ringan & selamat) |
-| 3 | **Printer jenis apa?** Sambungan USB/WiFi, jenama & model? | Tentukan driver: HP → `hplip`; Canon → `cnijfilter2` (nota khas Debian 13); lain → `printer-driver-all` |
-| 4 | Apa **aplikasi/laman** yang perlu di-host? | Tentukan container & hostname tunnel (FASA 6) |
-| 5 | Siapa yang akses, dari mana? (LAN / luar rumah) | Tentukan keperluan Tailscale & rule firewall |
-
-> **Nota peranan:** bahagian **Tailscale (FASA 4)** dan **Cloudflare Tunnel (FASA 6)** —
-> **dilakukan sendiri oleh pentadbir** (pemilik playbook ini). Seksyen tersebut adalah
-> **panduan rujukan sahaja** untuk difahami oleh AI/pembantu, bukan untuk dilaksanakan
-> secara automatik tanpa pengawasan.
-
----
-
-## 🧩 Pembolehubah
-
-Gantikan nilai di bawah sebelum menjalankan arahan:
+## 🧩 Rekod Pembolehubah (isi selepas temu bual)
 
 ```bash
-export USERNAME="myuser"            # pengguna pentadbir (boleh tukar ikut keperluan)
-export HOSTNAME="myserver"         # nama host server
-export DOMAIN="example.com"        # domain utama
-export LAN_CIDR="192.168.0.0/24"   # subnet LAN
-export TZ_NAME="Asia/Kuala_Lumpur" # zon masa
+export USERNAME="myuser"            # nama pengguna pentadbir (tukar ikut jawapan)
+export HOSTNAME="myserver"          # hostname server
+export DOMAIN="example.com"         # domain utama
+export LAN_CIDR="192.168.0.0/24"    # subnet LAN (tanya pengguna)
+export STATIC_IP="192.168.0.68/24"  # IP statik server (elak konflik — semak dengan DHCP)
+export TZ_NAME="Asia/Kuala_Lumpur"
+# Jawapan temu bual:
+#   Q1 storan backup: <1 cakera / cakera kedua: /mnt/backup>
+#   Q2 GUI:           <YA / TIDAK>
+#   Q3 printer:       <jenama/model/sambungan>
+#   Q4 apps:          <senarai aplikasi>
 ```
 
 ---
 
 ## 🟢 FASA 0 — Asas sistem
 
-### 0.1 IP statik + ujian internet (GATE — mesti lulus sebelum teruskan)
+**0.1 IP statik + ujian internet — GATE (mesti lulus sebelum teruskan)**
 
 ```bash
-# Kenal pasti antara muka (contoh: enp129s0 kabel / wlp130s0 wifi)
-ip -br addr
-
+ip -br addr                                   # kenal pasti antara muka (enp*/wlp*)
 # NetworkManager (desktop):
 nmcli con mod "nama-sambungan" ipv4.method manual \
-  ipv4.addresses 192.168.0.68/24 ipv4.gateway 192.168.0.1 ipv4.dns "1.1.1.1 8.8.8.8"
+  ipv4.addresses "$STATIC_IP" ipv4.gateway 192.168.0.1 ipv4.dns "1.1.1.1 8.8.8.8"
 nmcli device reapply <antaramuka>
-
 # systemd-networkd (server): tulis /etc/systemd/network/10-static.network
-# [Match] Name=<antaramuka>
-# [Network] Address=192.168.0.68/24 Gateway=192.168.0.1 DNS=1.1.1.1 8.8.8.8
+#   [Match] Name=<antaramuka>
+#   [Network] Address=$STATIC_IP Gateway=192.168.0.1 DNS=1.1.1.1 8.8.8.8
 sudo systemctl restart systemd-networkd
 
-ping -c 4 8.8.8.8        # WAJIB 0% packet loss
+ping -c 4 8.8.8.8
 ```
 
-### 0.2 Hostname, masa & kemas kini
+`SEMAKAN:` mesti `0% packet loss`. **Jika gagal → BERHENTI**, laporkan output.
+- [ ] 0.1 IP statik + internet OK
+
+**0.2 Hostname, masa, kemas kini, pakej**
 
 ```bash
 sudo hostnamectl set-hostname "$HOSTNAME"
 sudo timedatectl set-timezone "$TZ_NAME"
 sudo apt update && sudo apt full-upgrade -y
-```
 
-### 0.3 Pemasangan pakej asas
-
-```bash
 sudo apt install -y sudo curl wget gnupg ca-certificates lsb-release apt-transport-https \
   git jq unzip vim htop tmux tree rsync openssl acl coreutils bash-completion logrotate \
   dnsutils net-tools nftables chrony lsof ncdu mtr-tiny
 
-# Keselamatan & audit
 sudo apt install -y ufw fail2ban unattended-upgrades needrestart auditd audispd-plugins \
   etckeeper smartmontools apparmor apparmor-utils libpam-pwquality molly-guard shellcheck
 ```
+
+`SEMAKAN:` `hostnamectl | head -3` menunjukkan hostname & zon masa betul; `apt` tanpa ralat.
+- [ ] 0.2 Asas sistem OK
 
 ---
 
 ## 👤 FASA 1 — Pengguna & SSH
 
-### 1.1 Cipta pengguna
+**1.1 Cipta pengguna pentadbir + kunci SSH**
 
 ```bash
-# Pengguna utama (ada sudo — password diperlukan untuk sudo)
 sudo useradd -m -s /bin/bash -G sudo "$USERNAME"
-sudo passwd "$USERNAME"           # password KUKUH (untuk sudo)
+sudo passwd "$USERNAME"     # minta PENGUNA tetapkan kata laluan sendiri (jangan AI yang pilih)
 
-# Kunci SSH
 sudo install -d -m 700 -o "$USERNAME" -g "$USERNAME" /home/$USERNAME/.ssh
-echo "ssh-ed25519 AAAA...GANTI-DENGAN-PUBLIC-KEY laptop" | \
-  sudo tee /home/$USERNAME/.ssh/authorized_keys
+echo "ssh-ed25519 AAAA...GANTI-DENGAN-PUBLIC-KEY" | sudo tee /home/$USERNAME/.ssh/authorized_keys
 sudo chmod 600 /home/$USERNAME/.ssh/authorized_keys
 sudo chown "$USERNAME:$USERNAME" /home/$USERNAME/.ssh/authorized_keys
 ```
 
-> ⚠️ **Jangan `passwd -l` pada pengguna yang guna sudo** — ia merosakkan sudo (sudo perlu password).
-> Password SSH boleh dimatikan dalam `sshd_config` supaya password itu hanya untuk sudo sahaja.
+> ⚠️ **JANGAN `passwd -l`** pada pengguna yang guna sudo (merosakkan sudo).
+> Pengesahan kata laluan SSH boleh dimatikan dalam `sshd_config` supaya kata laluan hanya untuk sudo.
 
-### 1.2 Sudo yang selamat
+**1.2 Sudo selamat**
 
 ```bash
 echo 'Defaults env_reset,timestamp_timeout=15,use_pty,logfile="/var/log/sudo.log"' | \
@@ -150,7 +143,10 @@ sudo chmod 440 /etc/sudoers.d/99-hardening
 sudo visudo -c
 ```
 
-### 1.3 (Opsyenal) Hardening SSH
+`SEMAKAN:` dari terminal kedua — `ssh -i <kunci> $USERNAME@server` berjaya; `sudo -k && sudo whoami` meminta kata laluan.
+- [ ] 1.1–1.2 Pengguna & SSH OK
+
+**1.3 (Opsyenal, MESTI dapatkan kebenaran pengguna dulu) Hardening SSH**
 
 ```bash
 sudo tee /etc/ssh/sshd_config.d/99-hardening.conf <<'EOF'
@@ -166,14 +162,14 @@ EOF
 sudo sshd -t && sudo systemctl reload ssh
 ```
 
-> Uji login dengan kunci dari terminal **kedua** sebelum menutup sesi sedia ada!
-> (Boleh abaikan fasa ini jika mahu kekalkan login password — tetapi pastikan fail2ban aktif.)
+> ⚠️ Selepas ini login kata laluan SSH DITOLAK. **Uji login kunci dari terminal kedua dahulu.**
+- [ ] 1.3 Hardening SSH (atau dibatalkan atas permintaan pengguna)
 
 ---
 
 ## 🛡️ FASA 2 — Hardening sistem
 
-### 2.1 Auto security update (tanpa auto-reboot)
+**2.1 Auto-update (tanpa auto-reboot)**
 
 ```bash
 sudo tee /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
@@ -181,7 +177,6 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 EOF
-
 sudo tee /etc/apt/apt.conf.d/50unattended-upgrades <<'EOF'
 Unattended-Upgrade::Allowed-Origins {
     "${distro_id}:${distro_codename}-security";
@@ -194,7 +189,7 @@ EOF
 sudo systemctl enable --now unattended-upgrades
 ```
 
-### 2.2 Sysctl
+**2.2 Sysctl**
 
 ```bash
 sudo tee /etc/sysctl.d/99-hardening.conf <<'EOF'
@@ -216,7 +211,7 @@ EOF
 sudo sysctl --system
 ```
 
-### 2.3 Umask, journald, auditd, etckeeper
+**2.3 Umask + journald + auditd + etckeeper**
 
 ```bash
 echo 'umask 027' | sudo tee /etc/profile.d/99-hardening.sh
@@ -231,7 +226,6 @@ RateLimitBurst=20000
 EOF
 sudo systemctl restart systemd-journald
 
-# Audit trail — jejak perubahan fail kritikal
 sudo tee /etc/audit/rules.d/99-hardening.rules <<'EOF'
 -w /etc/ssh/ -p wa -k sshd_config
 -w /etc/sudoers -p wa -k sudoers
@@ -245,13 +239,12 @@ EOF
 sudo augenrules --load
 sudo systemctl enable --now auditd
 
-# Versi-control /etc (git)
 git config --global user.email "root@$(hostname)"
 git config --global user.name "root"
 sudo etckeeper init && sudo etckeeper commit "Baseline"
 ```
 
-### 2.4 ⚠️ Jangan biar mesin tidur (untuk server 24/7)
+**2.4 ⚠️ Jangan biar mesin tidur (server 24/7)**
 
 ```bash
 sudo mkdir -p /etc/systemd/logind.conf.d
@@ -267,11 +260,12 @@ sudo systemctl restart systemd-logind
 sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
 ```
 
+`SEMAKAN:` `systemctl is-enabled sleep.target` → `masked`; `systemctl is-active auditd apparmor unattended-upgrades` → semua `active`.
+- [ ] 2.1–2.4 Hardening sistem OK
+
 ---
 
 ## 🔥 FASA 3 — Firewall & fail2ban
-
-### 3.1 UFW — default deny
 
 ```bash
 sudo ufw default deny incoming
@@ -280,16 +274,7 @@ sudo ufw allow from "$LAN_CIDR" to any port 22 proto tcp comment 'SSH LAN'
 sudo ufw allow from 100.64.0.0/10 to any port 22 proto tcp comment 'SSH Tailscale'
 sudo ufw logging low
 sudo ufw --force enable
-sudo ufw status verbose
-```
 
-> 💡 **Polisi port:** dengan Cloudflare Tunnel (FASA 6), **tiada port web langsung dibuka**.
-> Jika ada container yang terpaksa publish port: `sudo ufw allow <port>` + tambah dalam
-> `/etc/docker-ufw-guard.conf` (lihat lampiran) supaya senarai sentiasa selari.
-
-### 3.2 fail2ban
-
-```bash
 sudo tee /etc/fail2ban/jail.local <<'EOF'
 [DEFAULT]
 bantime  = 1h
@@ -313,33 +298,28 @@ findtime = 1d
 maxretry = 3
 EOF
 sudo systemctl enable --now fail2ban && sudo systemctl restart fail2ban
-fail2ban-client status sshd
 ```
 
-> Tips: `fail2ban-client set <jail> unbanip <IP>` untuk buang ban; `banip` untuk ban manual.
+> Gantikan `192.168.0.0/24` dalam `ignoreip` dengan `$LAN_CIDR` sebenar.
+> Polisi port: **tiada port web dibuka** (web melalui tunnel milik pemilik — FASA 6).
+
+`SEMAKAN:` `sudo ufw status verbose` → hanya 22/tcp dari LAN & Tailscale; `fail2ban-client status sshd` OK.
+- [ ] 3.0 Firewall & fail2ban OK
 
 ---
 
-## 🌐 FASA 4 — Tailscale (pentadbiran)
+## ⛔ FASA 4 — Tailscale (DILAKUKAN SENDIRI OLEH PEMILIK — JANGAN LAKSANA)
 
-> ⚠️ **Rujukan sahaja** — bahagian ini **dilakukan sendiri oleh pentadbir** (bukan oleh AI/pembantu).
+> **Anda TIDAK melaksanakan fasa ini.** Jika pengguna meminta, arahkan mereka melakukannya sendiri
+> (atau minta mereka berkongsi maklumat yang diperlukan sahaja).
+>
+> Rujukan pantas untuk anda berikan kepada pengguna:
+> - Pasang: `curl -fsSL https://tailscale.com/install.sh | sh` → `sudo tailscale up --hostname=<nama>`
+> - Admin console → node → **Disable key expiry**
+> - Dua akaun Tailscale → **node sharing** (Machines → ⋯ → *Share this device...* → email akaun kedua → Accept)
+> - Ralat *"tailnet policy does not permit you to SSH"* → `sudo tailscale set --ssh=false`
 
-```bash
-curl -fsSL https://tailscale.com/install.sh | sh
-sudo tailscale up --hostname="$HOSTNAME"     # ikut URL yang dipaparkan
-tailscale status && tailscale ip -4
-```
-
-**Konfigurasi penting (admin console):**
-- [ ] **Disable key expiry** untuk node ini (elak terputus bila key tamat)
-- [ ] Akses pentadbiran melalui tailnet sahaja (SSH dihadkan oleh firewall)
-
-**Jika guna 2 akaun Tailscale (contoh: server akaun A, laptop akaun B):**
-- Satu device = satu tailnet aktif. Untuk capai merentas akaun → **node sharing**:
-  akaun pemilik node → Machines → ⋯ → *Share this device...* → masukkan email akaun kedua → **Accept**
-  (atau `tailscale status` akan tunjuk node tersebut).
-- Jika mesej *"tailnet policy does not permit you to SSH"*: guna `sudo tailscale set --ssh=false`
-  supaya SSH biasa (sshd + kunci) yang melayan, atau betulkan ACL `ssh` dalam admin console.
+- [ ] 4.0 Tailscale — DILAKUKAN PEMILIK (rujukan diberikan)
 
 ---
 
@@ -364,54 +344,16 @@ sudo tee /etc/docker/daemon.json <<'EOF'
 }
 EOF
 sudo systemctl restart docker
-sudo usermod -aG docker "$USERNAME"     # (berhati-hati: kumpulan docker = akses root)
+sudo usermod -aG docker "$USERNAME"
 ```
 
----
-
-## 🌍 FASA 6 — Web hosting (Cloudflare Tunnel)
-
-> ⚠️ **Rujukan sahaja** — bahagian ini **dilakukan sendiri oleh pentadbir** (bukan oleh AI/pembantu).
-
-> Sesuai untuk **server rumah / CGNAT**: tiada IP awam diperlukan, tiada port terbuka.
-> Aliran: `Internet → Cloudflare → cloudflared → container` (rangkaian Docker `web`).
-
-### 6.1 Cipta tunnel (dashboard Cloudflare)
-
-1. [one.dash.cloudflare.com](https://one.dash.cloudflare.com) → **Networks → Tunnels → Create a tunnel**
-2. Pilih **Cloudflared**, namakan (contoh: `myserver`), environment **Docker** → salin **token** (RAHSIA!)
-3. **Public Hostnames** → tambah setiap laman:
-
-   | Hostname | Service |
-   |---|---|
-   | `example.com` | `http://web:80` |
-   | `app.example.com` | `http://app:3000` |
-
-   (DNS CNAME dicipta automatik)
-
-> ⚠️ Public Hostnames = **website publik SAHAJA**. Panel admin → akses melalui Tailscale/LAN sahaja.
-
-### 6.2 Jalankan cloudflared (di host — ringkas & mudah dijaga)
-
-```bash
-curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb \
-  -o /tmp/cloudflared.deb && sudo apt install -y /tmp/cloudflared.deb
-echo "TOKEN-RAHSIA-DARI-DASHBOARD" | sudo tee /etc/cloudflared/token >/dev/null
-sudo chmod 600 /etc/cloudflared/token
-sudo cloudflared service install --token "$(sudo cat /etc/cloudflared/token)"
-sudo systemctl enable --now cloudflared
-sudo journalctl -u cloudflared -f     # patut: "Registered tunnel connection"
-```
-
-*(Alternatif: jalankan sebagai container `cloudflare/cloudflared` dalam rangkaian `web` — lihat laman rasmi.)*
-
-### 6.3 Contoh aplikasi dalam container
+**Susun atur aplikasi** — `/opt/stacks/<nama>/docker-compose.yml` untuk setiap aplikasi,
+semua dalam rangkaian luar `web` (`docker network create web`):
 
 ```yaml
-# /opt/stacks/web/docker-compose.yml
 services:
   web:
-    image: nginx:alpine
+    image: nginx:alpine           # contoh — tukar ikut aplikasi
     restart: unless-stopped
     volumes: ["./site:/usr/share/nginx/html:ro"]
     networks: [web]
@@ -425,108 +367,110 @@ networks:
     external: true
 ```
 
-**Peraturan keselamatan container:**
-- Tiada `ports:` (kecuali benar-benar perlu — daftar dalam firewall)
-- `cap_drop: ALL`, `no-new-privileges`, `read_only` + `tmpfs`
-- Imej tag tetap (bukan `latest` untuk produksi), had memori/CPU
-- Jangan mount `/var/run/docker.sock` ke dalam container yang tak dipercayai
+**Peraturan WAJIB untuk setiap container:**
+- Tiada `ports:` (kecuali diminta — daftar dalam firewall ikut langkah 3)
+- `cap_drop: ALL`, `no-new-privileges: true`, `read_only: true` + `tmpfs`
+- Imej versi tetap (bukan `latest` untuk produksi), had memori/CPU jika mungkin
+- **JANGAN** mount `/var/run/docker.sock` ke dalam container yang tidak dipercayai
 
-**Tambahan aplikasi baharu:** tambah service dalam compose + tambah hostname dalam tunnel.
+`SEMAKAN:` `docker run --rm hello-world` OK; `docker ps` senyap tanpa ralat.
+- [ ] 5.0 Docker + struktur stacks OK
 
 ---
 
-## 🖥️ FASA 7 — Desktop & printing (opsyenal)
+## ⛔ FASA 6 — Cloudflare Tunnel (DILAKUKAN SENDIRI OLEH PEMILIK — JANGAN LAKSANA)
 
-> Hanya dilakukan **jika klien memilih GUI** (soalan #2 — server digunakan sebagai PC klien).
-> Jika ya, teruskan juga dengan **pemasangan driver printer** mengikut jenis/jenama (soalan #3).
+> **Anda TIDAK melaksanakan fasa ini.** Peranan anda: pastikan setiap aplikasi berada dalam
+> rangkaian `web` dan beri senarai `hostname → service` untuk pemilik daftarkan dalam
+> dashboard Cloudflare mereka.
+>
+> Rujukan untuk pemilik:
+> 1. Dashboard → Networks → Tunnels → Create (Cloudflared, Docker) → salin **token**
+> 2. Public Hostnames (contoh): `example.com → http://web:80`, `app.example.com → http://app:3000`
+> 3. Jalankan `cloudflared` (pakej `.deb` + servis, atau container dalam rangkaian `web`)
+> 4. ⚠️ Public Hostnames = laman publik SAHAJA. Panel admin → Tailscale/LAN sahaja.
+
+`SEMAKAN (bila pemilik siap):` `curl -sI https://$DOMAIN` → `HTTP/2 200`.
+- [ ] 6.0 Tunnel — DILAKUKAN PEMILIK (senarai hostname diberikan)
+
+---
+
+## 🖥️ FASA 7 — Desktop & printer (HANYA jika jawapan Q2 = YA)
+
+> Jika Q2 = TIDAK → langkau terus ke FASA 8.
 
 ```bash
-# Desktop ringan + aplikasi kerja
 sudo apt install -y task-xfce-desktop xfce4-goodies light-locker \
   libreoffice-writer libreoffice-calc libreoffice-gtk3 evince simple-scan \
   fonts-liberation fonts-dejavu
 sudo systemctl set-default graphical.target
 
-# Printing (contoh: printer USB terus ke mesin)
-sudo apt install -y cups cups-client printer-driver-all foomatic-db hplip
+# Printer (ikut Q3):
+sudo apt install -y cups cups-client printer-driver-all foomatic-db
+# HP:        sudo apt install -y hplip
+# Canon:     ikut nota di bawah
 sudo systemctl enable --now cups
-# Tambah printer: Settings → Printers (atau http://localhost:631) → Add Printer
 ```
 
-**Nota printer Canon (cnijfilter2):**
-- Pakej lama perlukan `libcupsimage2` — di Debian 13 namanya `libcupsimage2t64`.
+**Nota driver Canon (`cnijfilter2`) — Debian 13:**
+- Pakej lama Canon perlukan `libcupsimage2` → di Debian 13 namanya **`libcupsimage2t64`**
 - Install guna `sudo apt install ./packages/cnijfilter2_*.deb` (bukan `dpkg` terus) supaya
-  dependency diselesaikan automatik; fallback: `sudo dpkg -i --force-depends ...`
-- `scangearmp2` = pemacu **scanner** (bukan printer) — pasang berasingan jika perlu.
+  dependency diselesaikan automatik; fallback: `sudo dpkg -i --force-depends <paakej>.deb`
+- `scangearmp2` = pemacu **scanner** (bukan printer)
+- Daftar printer: *Settings → Printers* atau `http://localhost:631` → Add Printer (atau `lpadmin`)
+
+`SEMAKAN:` `systemctl get-default` → `graphical.target`; `lpstat -p` menunjukkan printer.
+- [ ] 7.0 Desktop + printer OK (atau langkau — Q2=TIDAK)
 
 ---
 
-## 🤖 FASA 8 — Bot Telegram pemantau (opsyenal)
+## 🤖 FASA 8 — Bot Telegram pemantau (opsyenal — tanya pengguna dahulu)
 
-Bot pemantau yang telah diuji — hantar notifikasi ke Telegram (satu font monospace):
+> Jika pengguna mahu notifikasi Telegram (login admin, ban, brute force) — pasang dari
+> **Lampiran A & B**. Jika tidak, langkau.
 
-| Notifikasi | Bila |
-|---|---|
-| 🔐 SUCCESSFUL LOGIN | Setiap login berjaya (app web) — **User, IP v4/v6, client host, ISP, masa** |
-| 🛡 IP BANNED | Setiap ban fail2ban (on the spot) + **arahan unban siap guna** |
-| 🚨 REPEAT OFFENDER | IP di-ban **> 6 kali** + arahan unban |
-| 🚨 BRUTE FORCE | IP gagal login **> 6 kali** + cadangan `sudo ufw deny` |
-
-### 8.1 Sediakan bot
-
-1. Telegram → **@BotFather** → `/newbot` → dapat **TOKEN**
-2. **@userinfobot** → `/start` → dapat **CHAT ID** (atau guna ID group — hantar mesej dalam group, kemudian semak `getUpdates`)
-3. Hantar `/start` pada bot supaya ia boleh membalas
-
-### 8.2 Pasang (folder projek)
+1. Minta pengguna sediakan: **token bot** (@BotFather → `/newbot`) + **chat ID** (@userinfobot
+   atau ID group — dapatkan melalui `getUpdates` selepas bot ditambah ke group)
+2. Deploy:
 
 ```bash
 mkdir -p ~/coding/telegram/state
-# Salin skrip daripada LAMPIRAN A ke ~/coding/telegram/ :
-#   tg-sentinel.sh (otak bot)   tg-notify.sh (helper manual)
+# Salin tg-sentinel.sh & tg-notify.sh (Lampiran A/B) ke ~/coding/telegram/
 chmod 750 ~/coding/telegram/*.sh
-
-# Fail rahsia — JANGAN commit ke git!
 cat > ~/coding/telegram/.env <<'EOF'
 TELEGRAM_BOT_TOKEN=<token>
-TELEGRAM_CHAT_ID=<chat-id>          # boleh berbilang: -100xxx,-514xxx
+TELEGRAM_CHAT_ID=<chat-id>
 EOF
 chmod 600 ~/coding/telegram/.env
-
-# Servis systemd (LAMPIRAN B)
-sudo cp tg-sentinel.service /etc/systemd/system/
-sudo systemctl daemon-reload
+sudo cp tg-sentinel.service /etc/systemd/system/ && sudo systemctl daemon-reload
 sudo systemctl enable --now tg-sentinel
 ~/coding/telegram/tg-notify.sh "✅ sentinel online"
 ```
 
-**Cara kerja:** setiap ~20 saat, bot membaca `docker logs` container app (padanan laluan login)
-dan `/var/log/fail2ban.log`. Login berjaya dikesan melalui status `30x`; login gagal dikira
-(hanya amaran bila > 6). Untuk OJS, bot menyemak **peranan pengguna dalam DB** (site admin /
-journal manager sahaja dinotifikasi). Debug: `journalctl -u tg-sentinel`, log `state/sentinel.log`.
+3. **Sesuaikan baris `check_logins ...`** dalam skrip mengikut aplikasi (nama container &
+   laluan login). Untuk OJS guna mod `admin-only` (fungsi `ojs_user` menyemak peranan dalam DB).
+
+`SEMAKAN:` `systemctl is-active tg-sentinel` → `active`; mesej ujian sampai ke Telegram.
+- [ ] 8.0 Bot Telegram OK (atau langkau)
 
 ---
 
-## 💾 FASA 9 — Backup automatik
+## 💾 FASA 9 — Backup (strategi ikut jawapan Q1)
 
-> **Ikut jawapan klien (Soalan #1 — berapa cakera?):**
->
-> | Keadaan storan | Strategi backup |
-> |---|---|
-> | **1 cakera sahaja** ⚠️ | **JANGAN** simpan backup pada cakera yang sama! Pilih: **cakera luar USB** (pasang, auto-mount, tetapkan `DEST=/mnt/backup`), **partition berasingan**, **NAS/rangkaian**, atau **awan** (`rclone` ke Google Drive/S3, atau `restic` — disyorkan, menyokong enkripsi + dedup) |
-> | **Cakera kedua / lebih** | Tetapkan `DEST` ke cakera tersebut (contoh `/mnt/backup`) — tetap lebih selamat tambah salinan luar juga |
->
-> Walau apa pun pilihan: **backup yang tidak diuji restore = backup yang tidak wujud**.
+| Q1 (storan) | Strategi yang AI laksanakan |
+|---|---|
+| **1 cakera sahaja** | ⚠️ JANGAN backup ke cakera yang sama. Tanya pengguna pilihan: cakera luar USB / partition / NAS / awan. Untuk awan: pasang `rclone` atau `restic` (disyorkan — enkripsi + dedup) dan tetapkan cron remote |
+| **Cakera kedua** | `DEST=/mnt/backup` (atau laluan cakera itu) — tambah salinan luar jika boleh |
+
+**Skrip asas (lokal):**
 
 ```bash
 sudo tee /usr/local/sbin/backup-stacks.sh <<'EOF'
 #!/bin/bash
 set -euo pipefail
 STAMP=$(date +%F)
-DEST="/var/backups/stacks"
+DEST="/var/backups/stacks"        # tukar ikut Q1 (cth /mnt/backup)
 mkdir -p "$DEST"
-trap 'echo "BACKUP FAILED $STAMP" >&2' ERR
-
 tar czf "$DEST/stacks-$STAMP.tar.gz" /opt/stacks
 tar czf "$DEST/home-$STAMP.tar.gz" --exclude='.cache' /home/myuser
 [ -d /DATA ] && tar czf "$DEST/data-$STAMP.tar.gz" /DATA
@@ -542,85 +486,93 @@ echo '15 3 * * * root /usr/local/sbin/backup-stacks.sh >> /var/log/backup-stacks
   sudo tee /etc/cron.d/backup-stacks
 ```
 
-> ⚠️ **Backup yang tidak diuji restore = backup yang tidak wujud.** Uji restore sekali-sekala!
-> Untuk keselamatan lanjut, salin juga ke storan luar (rsync/restic).
+`SEMAKAN:` jalankan skrip sekali secara manual; sahkan fail `.tar.gz` wujud.
+> ⚠️ **WAJIB ingatkan pengguna:** uji restore sekali-sekala — backup tanpa ujian restore
+> boleh gagal tepat pada masa kritikal.
+- [ ] 9.0 Backup OK (strategi: <isi>)
 
 ---
 
-## 🖥️ FASA 10 — Remote GUI (x11vnc, opsyenal)
-
-Untuk melihat/mengawal **skrin fizikal** server dari jauh (contoh: membantu pengguna di lokasi):
+## 🖥️ FASA 10 — Remote GUI x11vnc (opsyenal — jika pengguna mahu akses skrin fizikal)
 
 ```bash
 sudo apt install -y x11vnc
 sudo mkdir -p /root/.vnc
-sudo x11vnc -storepasswd /root/.vnc/passwd     # kata laluan VNC
+sudo x11vnc -storepasswd /root/.vnc/passwd     # ≤8 aksara
 sudo x11vnc -auth guess -display :0 -rfbport 5900 -localhost -forever -bg \
   -rfbauth /root/.vnc/passwd
 ```
 
-Dari laptop (terowong SSH — tiada port baharu dibuka):
-
-```bash
-ssh -L 5900:localhost:5900 user@server
-# Buka Remmina/TigerVNC → localhost:5900
-```
-
-> `-localhost` = hanya boleh diakses melalui terowong SSH (selamat). Jika `-auth guess` gagal
-> (tiada sesi login aktif), jalankan dengan `-auth /var/run/lightdm/root/:0` sebagai root.
+Akses dari laptop pengguna: `ssh -L 5900:localhost:5900 user@server` → VNC client → `localhost:5900`.
+- [ ] 10.0 Remote GUI OK (atau langkau)
 
 ---
 
-## 🧯 Troubleshooting (ERR)
+## 🧯 Bank ralat (jika jumpa ralat ini → guna penyelesaian)
 
-| ERR | Gejala | Penyelesaian |
+| Kod | Gejala | Tindakan AI |
 |---|---|---|
 | ERR-001 | `403 Access denied` pada app selepas banyak login gagal | Ban dalaman app (contoh ICAN: SQLite `banned_ips`). Padam: `docker exec <app> node -e "const db=require('/app/src/db'); db.prepare('DELETE FROM banned_ips').run()"` — atau tunggu tempoh tamat |
-| ERR-002 | `password check failed` pada VNC walau password betul | Fail password belum wujud/salah fail: `sudo mkdir -p /root/.vnc && sudo x11vnc -storepasswd /root/.vnc/passwd` (guna ≤8 aksara) |
-| ERR-003 | `channel open failed: Connection refused` pada terowong VNC | x11vnc belum berjalan di server — hidupkan (FASA 10) |
-| ERR-004 | Install `cnijfilter2` gagal (`libcupsimage2` tiada) | Debian 13 guna `libcupsimage2t64`; install guna `sudo apt install ./paakej.deb` |
-| ERR-005 | `tailnet policy does not permit you to SSH` | `sudo tailscale set --ssh=false` (guna sshd biasa) atau betulkan ACL `ssh` admin console |
-| ERR-006 | `ssh myuser@hostname` — `Could not resolve hostname` | Guna IP terus (LAN/tailnet); hostname hanya resolve via MagicDNS dalam tailnet sama |
-| ERR-007 | Website 502 dari Cloudflare | `journalctl -u cloudflared`; `docker ps` (container hidup?); Service dalam Public Hostname = nama servis compose |
-| ERR-008 | IP tersalah di-ban fail2ban | `sudo fail2ban-client set sshd unbanip <IP>` |
-| ERR-009 | Kekeliruan 2 akaun Tailscale | Node sharing: akaun pemilik → Machines → ⋯ → *Share this device...* → email akaun kedua → Accept |
-| ERR-010 | Notifikasi Telegram senyap | Semak `~/coding/telegram/.env` (chmod 600); `systemctl status tg-sentinel`; `state/sentinel.log`; bot pernah mesej `/start`? |
+| ERR-002 | VNC `password check failed` walau betul | Fail password belum wujud: `sudo mkdir -p /root/.vnc && sudo x11vnc -storepasswd /root/.vnc/passwd` (≤8 aksara) |
+| ERR-003 | Terowong VNC: `channel open failed: Connection refused` | x11vnc belum hidup di server — jalankan FASA 10 |
+| ERR-004 | `cnijfilter2` gagal: `libcupsimage2` tiada | Debian 13 → `libcupsimage2t64`; install guna `sudo apt install ./paakej.deb`; fallback `--force-depends` |
+| ERR-005 | Tailscale: `tailnet policy does not permit you to SSH` | Beritahu pemilik: `sudo tailscale set --ssh=false` atau betulkan ACL |
+| ERR-006 | `Could not resolve hostname` untuk SSH | Guna IP terus (LAN/tailnet); hostname hanya resolve via MagicDNS dalam tailnet sama |
+| ERR-007 | Laman 502 (Cloudflare) | `journalctl -u cloudflared`; `docker ps` (container hidup?); hostname dalam tunnel = nama servis compose |
+| ERR-008 | IP salah di-ban fail2ban | `sudo fail2ban-client set sshd unbanip <IP>` |
+| ERR-009 | Dua akaun Tailscale tidak saling nampak | Node sharing (lihat FASA 4) |
+| ERR-010 | Bot Telegram senyap | Semak `~/coding/telegram/.env` (chmod 600); `systemctl status tg-sentinel`; `state/sentinel.log`; bot pernah mesej `/start`? |
+| ERR-011 | `sudo` diminta kata laluan tetapi pengguna lupa | Cadang: akses console fizikal untuk `passwd` baharu — **jangan** pasang NOPASSWD tanpa kebenaran pengguna |
+| ERR-012 | Ralat lain yang tidak dikenali | **BERHENTI** — tunjukkan output penuh kepada pengguna, jangan teka |
 
 ---
 
-## ✅ Checklist akhir
+## 📋 Templat Laporan Akhir (AI wajib hantar kepada pengguna)
 
-- [ ] IP statik OK, `ping 8.8.8.8` 0% loss
-- [ ] Pengguna + kunci SSH berfungsi; sudo perlukan password
-- [ ] Auto-update, auditd, etckeeper aktif
-- [ ] UFW default-deny; SSH dari LAN + Tailscale sahaja; **tiada port web terbuka**
-- [ ] fail2ban aktif (sshd + recidive)
-- [ ] Tailscale aktif, key expiry dimatikan
-- [ ] Cloudflare Tunnel aktif; semua domain hidup (`curl -sI https://...`)
-- [ ] Container: `cap_drop`, `no-new-privileges`, tiada port terdedah (`docker ps` lajur Ports kosong)
-- [ ] Bot Telegram hantar ujian (jika dipasang)
-- [ ] Backup berjalan + **satu ujian restore** telah dilakukan
-- [ ] Reboot sekali → semua hidup balik (docker, cloudflared, tailscaled, tg-sentinel)
-- [ ] Rahsia (token, password) tidak di-commit ke git
+```markdown
+# ✅ Laporan Setup Server — <hostname>
+
+## Status ringkas
+| Fasa | Status | Nota |
+|---|---|---|
+| 0 Asas sistem | ✅/⚠️ | <ip statik, internet> |
+| 1 Pengguna & SSH | ✅ | <pengguna, kaedah login> |
+| 2 Hardening | ✅ | <auto-update, auditd, dsb> |
+| 3 Firewall & fail2ban | ✅ | <rule aktif> |
+| 4 Tailscale | 👤 Pemilik | <rujukan diberikan> |
+| 5 Docker | ✅ | <versi, stacks dipasang> |
+| 6 Cloudflare Tunnel | 👤 Pemilik | <senarai hostname untuk didaftar> |
+| 7 Desktop/printer | ✅/Langkau | <ikut Q2/Q3> |
+| 8 Bot Telegram | ✅/Langkau | <jenis notifikasi aktif> |
+| 9 Backup | ✅ | <strategi ikut Q1, masa cron> |
+| 10 Remote GUI | ✅/Langkau | |
+
+## Butiran untuk pemilik
+- Akses: `ssh <user>@<ip>` (kaedah: kunci/kata laluan)
+- Aplikasi berjalan: <senarai container + port dalaman>
+- Fail penting: <lokasi compose, backup, .env>
+- Perlu dilakukan pemilik: <Tailscale? Tunnel? ujian restore? tukar kata laluan?>
+
+## Amaran keselamatan
+- <contoh: token pernah dikongsi dalam chat — tukar; jangan commit .env>
+```
 
 ---
 
 ## 📎 Lampiran — Skrip penuh
 
-### Lampiran A — `tg-sentinel.sh` (otak bot Telegram)
+### Lampiran A — `tg-sentinel.sh` (bot Telegram — untuk FASA 8)
 
-> Simpan di `~/coding/telegram/tg-sentinel.sh`. Sesuaikan nama container & laluan login
-> pada baris `check_logins ...` di bawah mengikut aplikasi anda.
+> Simpan di `~/coding/telegram/tg-sentinel.sh`. **Sesuaikan baris `check_logins ...`**
+> (nama container, regex laluan login, nama laman) mengikut aplikasi sebenar.
 
 ```bash
 #!/bin/bash
-# ============================================================
-#  tg-sentinel.sh — Telegram monitoring bot
+# tg-sentinel.sh — Telegram monitoring bot
 #  1) Successful web logins -> user, time, IP (v4/v6), client host, ISP
 #  2) fail2ban bans         -> instant alert + repeat warning (>6) + unban cmd
 #  3) Brute force           -> one alert per IP when failed logins exceed 6
 #  ALL messages in ONE font (monospace, <pre>).
-# ============================================================
 set -u
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -649,7 +601,7 @@ read_env() {
 # Semua mesej dalam SATU font (monospace) — bungkus dalam <pre>
 tg() {
   local body A id
-  A=$(printf '\046')   # aksara &
+  A=$(printf '\046')
   body=$1
   body=${body//&/${A}amp;}
   body=${body//</${A}lt;}
@@ -671,7 +623,6 @@ ptr() {
   echo "${h:--}"
 }
 
-# Kedua-dua alamat (IPv4 + IPv6) dalam satu mesej
 addr_lines() {
   local ip="$1" host v4="" v6=""
   host=$(ptr "$ip")
@@ -684,7 +635,6 @@ addr_lines() {
   echo "IP (IPv6): ${v6:-— (not found)}"
 }
 
-# ISP / organisasi pemilik IP (whois terus ke RIR; fallback ip-api.com)
 isp_info() {
   local ip="$1" isp="" cc="" asn="" w j
   if command -v whois >/dev/null 2>&1; then
@@ -711,7 +661,6 @@ to_myt() {
   TZ=Asia/Kuala_Lumpur date -d "$iso" '+%d %b %Y, %H:%M:%S MYT' 2>/dev/null || echo "$1"
 }
 
-# parse combined log line -> ip|time|request|status|referrer|ua
 parse_line() {
   awk '{
     ip=$1; ts=""; req=""; status=""; ref=""; ua=""
@@ -776,7 +725,6 @@ Request: $req
 Device: ${ua:--}"
       ;;
     *)
-      # Login gagal — kiraan sahaja; notifikasi HANYA bila melebihi 6 kali
       local fcnt
       fcnt=$(grep -cFx "$ip" "$FAILCOUNT" 2>/dev/null || true)
       fcnt=${fcnt:-0}
@@ -867,7 +815,7 @@ while true; do
     sleep 60
     continue
   fi
-  # --- SESUAIKAN BARIS DI BAWAH IKUT APLIKASI ANDA ---
+  # --- SESUAIKAN MENGIKUT APLIKASI SEBENAR ---
   check_logins "ojs-app"       'POST [^"]*login/signIn' "ojs.example.com" "admin-only"
   check_logins "ican-padlet-1" 'POST /admin/login'      "ican.example.com" "all"
   check_bans
@@ -878,7 +826,7 @@ done
 
 ### Lampiran B — `tg-notify.sh` + servis systemd
 
-`tg-notify.sh` (helper hantar mesej manual — `./tg-notify.sh "teks"`):
+`tg-notify.sh` (helper — `./tg-notify.sh "teks"`):
 
 ```bash
 #!/bin/bash
@@ -902,7 +850,7 @@ done
 exit 0
 ```
 
-`/etc/systemd/system/tg-sentinel.service`:
+`/etc/systemd/system/tg-sentinel.service` (tukar `/home/myuser` ikut pengguna sebenar):
 
 ```ini
 [Unit]
@@ -921,10 +869,10 @@ RestartSec=15
 WantedBy=multi-user.target
 ```
 
-### Lampiran C — `docker-ufw-guard` (opsyenal, pelindung port Docker)
+### Lampiran C — `docker-ufw-guard` (opsyenal — pelindung port Docker)
 
 ```bash
-# /etc/docker-ufw-guard.conf — senarai port yang dibenarkan (kosong = blok semua dari internet)
+# /etc/docker-ufw-guard.conf — senarai port dibenarkan (kosong = blok semua dari internet)
 ALLOWED_TCP=""
 ALLOWED_UDP=""
 
@@ -952,16 +900,6 @@ iptables -A DOCKER-USER -j RETURN
 
 ---
 
-## 📌 Nota keselamatan am
-
-1. **Token/kata laluan = rahsia** — simpan dalam fail `chmod 600`, jangan commit ke git.
-   Jika tertiris → regenerate serta-merta.
-2. **Panel admin / dashboard** → akses melalui Tailscale/LAN sahaja, **jangan** publish ke internet.
-3. Sentiasa **uji restore backup** — backup tanpa ujian restore boleh gagal tepat pada masa kritikal.
-4. Selepas selesai setup: tukar kata laluan yang digunakan semasa pemasangan.
-5. Semak `journalctl -p err` dan log secara berkala; guna `etckeeper commit` setiap kali ubah `/etc`.
-
----
-
-*Playbook ini dijana daripada konfigurasi sebenar yang telah dilaksanakan & diuji. Sesuaikan
-nilai (nama, domain, container) mengikut persekitaran anda.*
+*Runbook ini disusun daripada konfigurasi sebenar yang telah dilaksanakan & diuji.
+AI mesti mengisi pembolehubah daripada temu bual, melaksanakan fasa dengan pengesahan,
+dan menyerahkan Templat Laporan Akhir kepada pengguna.*
