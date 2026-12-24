@@ -1,0 +1,58 @@
+;;; my-ui.el --- Theme, font, transparency -*- lexical-binding: t; -*-
+
+;;; Commentary:
+;; Mirrors kitty.conf: Doom One palette (#282c34/#51afef), JetBrains Mono 12,
+;; background_opacity 0.7, red-free minimal chrome.
+
+;;; Code:
+
+;; ---------------------------------------------------------------------------
+;; Theme: Doom One — same palette as the kitty theme
+;; ---------------------------------------------------------------------------
+(use-package doom-themes
+  :config
+  (load-theme 'doom-one t))
+
+;; ---------------------------------------------------------------------------
+;; Font: JetBrains Mono 12 (same as kitty.conf)
+;; ---------------------------------------------------------------------------
+(set-face-attribute 'default nil :family "JetBrains Mono" :height 120)
+
+;; ---------------------------------------------------------------------------
+;; Transparency: background_opacity 0.7 (wallpaper shows through)
+;; ---------------------------------------------------------------------------
+(set-frame-parameter nil 'alpha-background 70)
+(add-to-list 'default-frame-alist '(alpha-background . 70))
+
+;; ---------------------------------------------------------------------------
+;; Colours pulled from kitty.conf
+;; ---------------------------------------------------------------------------
+(set-face-attribute 'cursor nil :background "#51afef")       ;; cursor
+(set-face-attribute 'region nil :background "#3e4451")       ;; selection_background
+(set-face-attribute 'fill-column-indicator nil                ;; colorcolumn=80
+                    :foreground "#3e4451" :background 'unspecified)
+
+;; listchars in darkgray (SpecialKey ctermfg=darkgray in init.vim)
+(set-face-attribute 'whitespace-tab nil :foreground "#4b5263" :background 'unspecified)
+(set-face-attribute 'whitespace-trailing nil :foreground "#4b5263" :background 'unspecified)
+
+;; hlsearch look
+(set-face-attribute 'lazy-highlight nil :background "#3e4451" :foreground "#bbc2cf")
+
+;; ---------------------------------------------------------------------------
+;; Line numbers + invisible left padding (foldcolumn=4 trick in init.vim)
+;; ---------------------------------------------------------------------------
+(set-face-attribute 'line-number nil :foreground "#4b5263" :background 'unspecified)
+(set-face-attribute 'line-number-current-line nil :foreground "#bbc2cf" :background 'unspecified)
+(fringe-mode '(16 . 8))
+(set-face-attribute 'fringe nil :background 'unspecified :foreground 'unspecified)
+
+;; ---------------------------------------------------------------------------
+;; Frame chrome
+;; ---------------------------------------------------------------------------
+(blink-cursor-mode 0)                       ;; solid cursor like kitty
+(setq mode-line-compact t
+      frame-title-format '("%b — Emacs"))
+
+(provide 'my-ui)
+;;; my-ui.el ends here

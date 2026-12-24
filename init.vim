@@ -1,4 +1,4 @@
-# path: ~/.config/nvim/init.vim
+" path: ~/.config/nvim/init.vim
 
 set number
 set relativenumber
@@ -32,16 +32,10 @@ syntax on
 "Vim kenal jenis file"
 filetype plugin on
 
-" Required for VimTeX to work properly"
 filetype plugin indent on
 syntax enable
 
-" Set your viewer"
-let g:vimtex_view_method = 'zathura'
-let g:vimtex_compiler_method = 'latexmk'
-
 call plug#begin()
-Plug 'lervag/vimtex', {'tag': 'v2.15'} 
 Plug 'neoclide/coc.nvim', {'branch': 'release'}
 call plug#end()
 
@@ -78,8 +72,6 @@ inoremap <silent><expr> <CR> pumvisible() ? coc#_select_confirm() : "\<C-g>u\<CR
 autocmd ColorScheme * highlight Normal guibg=NONE ctermbg=NONE
 autocmd ColorScheme * highlight NonText guibg=NONE ctermbg=NONE
 colorscheme default
-
-let g:vimtex_quickfix_open_on_warning = 0
 
 " identation Shift + Tab
 nnoremap <S-Tab> >>
