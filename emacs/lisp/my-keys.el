@@ -117,7 +117,9 @@
 (defvar-keymap my/leader-tools-map
   :doc "Tools / toggles"
   "n" #'multi-vterm                      ;; terminal baru
-  "t" #'tab-bar-new-tab                  ;; tab baru (macam kitty ctrl+s)
+  "t" #'tab-bar-new-tab                  ;; tab baru (macam kitty ctrl+shift+t)
+  "c" #'tab-bar-close-tab                ;; tutup tab
+  "o" #'tab-bar-close-other-tabs         ;; tutup semua tab lain
   "m" #'markdown-toggle-markup-hiding    ;; live-preview render mode
   "w" #'whitespace-mode
   "l" #'display-line-numbers-mode)

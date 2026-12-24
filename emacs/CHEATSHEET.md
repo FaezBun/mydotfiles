@@ -77,6 +77,8 @@ Nak tukar shortcut? Semua duduk dalam `~/cod/mydotfiles/emacs/lisp/my-keys.el` �
 | `gt` / `gT` | tab seterusnya / sebelum |
 | `g1` `g2` ... `g5` | terus ke tab n |
 | `SPC t t` | tab baru |
+| `SPC t c` | tutup tab |
+| `SPC t o` | tutup tab lain (tinggal tab ni je) |
 
 ## 🐛 Code & errors — `my/leader-code-map` + seksyen Error navigation
 
