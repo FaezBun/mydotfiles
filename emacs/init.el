@@ -23,8 +23,7 @@
 (setq custom-file (expand-file-name "custom.el" my/state-directory))
 (setq package-user-dir (expand-file-name "elpa" my/data-directory))
 (setq backup-directory-alist `(("." . ,(expand-file-name "backup" my/state-directory))))
-(setq auto-save-file-name-transforms `((".*" ,(expand-file-name "autosave/" my/state-directory) t)))
-(setq auto-save-list-file-prefix (expand-file-name "auto-save-list/.saves-" my/state-directory))
+;; autosave dimatikan dalam my-core.el — jadi takde auto-save files/prefix langsung
 (setq recentf-save-file (expand-file-name "recentf" my/state-directory))
 (setq bookmark-default-file (expand-file-name "bookmarks" my/state-directory))
 (setq project-list-file (expand-file-name "projects" my/state-directory))
@@ -63,13 +62,8 @@
 (require 'use-package)
 (setq use-package-always-ensure t)
 
-;; GUI Emacs does not inherit the shell PATH (nvm, go, ~/.local/bin...)
-;; so import it before anything needs an external tool (language servers).
-(when (display-graphic-p)
-  (use-package exec-path-from-shell
-    :config
-    (setq exec-path-from-shell-variables '("PATH" "GOPATH" "GOBIN" "NVM_DIR"))
-    (exec-path-from-shell-initialize)))
+;; (GUI dibuang — terminal-only. PATH datang terus dari shell/kitty yang
+;;  launch emacs, jadi LSP servers tetap jumpa tanpa exec-path-from-shell.)
 
 (require 'my-core)
 (require 'my-ui)

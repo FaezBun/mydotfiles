@@ -58,5 +58,40 @@
 ;; wdired = plain text editing, so enter insert state automatically
 (add-hook 'wdired-mode-hook #'evil-insert-state)
 
+;; ---------------------------------------------------------------------------
+;; ESC dalam minibuffer (find-file, slash command, semua prompt) = BATAL.
+;; Habit vim. Evil tak aktif dalam minibuffer, jadi bind terus ke minibuffer
+;; maps. Dalam terminal, ESC mentah = Meta prefix (tunggu key kedua) — sebab
+;; tu ada translation ESC→escape-event untuk minibuffer je + fallback ESC ESC.
+;; Yang hilang cuma "ESC sebagai Meta prefix" dalam prompt (M-p/M-n history
+;; masih jalan via Alt). C-g tetap jalan sebagai backup.
+;; ---------------------------------------------------------------------------
+(defun my/minibuffer-escape-quit ()
+  "ESC dalam minibuffer: terus batal."
+  (interactive)
+  (abort-recursive-edit))
+
+(dolist (map (list minibuffer-local-map
+                   minibuffer-local-ns-map
+                   minibuffer-local-completion-map
+                   minibuffer-local-must-match-map))
+  (define-key map (kbd "<escape>") #'my/minibuffer-escape-quit)
+  (define-key map (kbd "ESC ESC") #'my/minibuffer-escape-quit))
+
+(defun my/minibuffer-escape-setup ()
+  "Translate ESC mentah → escape event dalam minibuffer sahaja.
+(Dalam terminal, ESC mentah = Meta prefix yang tunggu key kedua — translation
+ ni buat ESC tunggal terus jadi batal. key-translation-map boleh buffer-local.)"
+  (condition-case err
+      (setq-local key-translation-map
+                  (make-composed-keymap
+                   (let ((m (make-sparse-keymap)))
+                     (define-key m (kbd "ESC") (kbd "<escape>"))
+                     m)
+                   key-translation-map))
+    (error (message "my/escape-setup-err=%S" err))))
+
+(add-hook 'minibuffer-setup-hook #'my/minibuffer-escape-setup)
+
 (provide 'my-evil)
 ;;; my-evil.el ends here

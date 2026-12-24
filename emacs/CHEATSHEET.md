@@ -112,7 +112,15 @@ Nak tukar shortcut? Semua duduk dalam `~/cod/mydotfiles/emacs/lisp/my-keys.el` �
 | `SPC x` | M-x (cari apa-apa command) |
 | `SPC q` | quit (terus, takde y/n) |
 | `SPC t w` / `SPC t l` | toggle whitespace / line numbers |
-| `C-g` | batal apa-apa |
+| `ESC` / `C-g` | **keluar dari mana-mana prompt** (find-file, slash command, dll) |
+
+## 📌 Nota penting
+
+- `find-file` atas **folder** = buka Dired — itu normal, bukan error (`h`/`l` untuk naik/masuk, `f`/`RET` = buka file)
+- `SPC` leader jalan dalam **Dired** & semua buffer (takde dah kes "SPC f f tak jadi")
+- Dired: `d` = tanda je, `x` = baru padam (tanya confirm)
+- Delete file pergi **Trash** — boleh restore balik
+- **Autosave dimatikan** — tiada file `#...#`, tiada prompt "recover auto-saved file"
 
 ---
 

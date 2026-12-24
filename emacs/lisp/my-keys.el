@@ -142,5 +142,14 @@
 
 (define-key evil-normal-state-map (kbd "SPC") my/leader-map)
 
+;; Leader kena override dalam buffer special — kalau tak, key SPC dicuri
+;; oleh mode tu (contoh dired: SPC = dired-mark, sebab tu "SPC f f tak jadi"
+;; lepas masuk dired). Motion state = help/info dll.
+(evil-define-key 'motion 'global (kbd "SPC") my/leader-map)
+(with-eval-after-load 'dired
+  (evil-define-key 'normal dired-mode-map (kbd "SPC") my/leader-map))
+(with-eval-after-load 'compile
+  (evil-define-key 'normal compilation-mode-map (kbd "SPC") my/leader-map))
+
 (provide 'my-keys)
 ;;; my-keys.el ends here
