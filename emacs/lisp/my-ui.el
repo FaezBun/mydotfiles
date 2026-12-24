@@ -17,7 +17,6 @@
 ;; Font: JetBrains Mono 12 (same as kitty.conf)
 ;; ---------------------------------------------------------------------------
 (set-face-attribute 'default nil :family "JetBrains Mono" :height 120)
-
 ;; ---------------------------------------------------------------------------
 ;; Background: opacity DIBUANG (buruk untuk mata). GUI Emacs tak boleh render
 ;; gambar sebagai background dalam frame (feature belum masuk upstream —
@@ -26,6 +25,15 @@
 ;; ---------------------------------------------------------------------------
 (set-frame-parameter nil 'alpha-background 100)
 (add-to-list 'default-frame-alist '(alpha-background . 100))
+
+;; ---------------------------------------------------------------------------
+;; TUI: biar wallpaper kitty nampak kat belakang teks.
+;; Sama teknik dengan `guibg=NONE` dalam init.vim nvim kau — editor jangan
+;; melukis background opaque, biar terminal (kitty) yang render wallpaper dia.
+;; ---------------------------------------------------------------------------
+(unless (display-graphic-p)
+  (dolist (face '(default fixed-pitch fixed-pitch-serif variable-pitch))
+    (set-face-attribute face nil :background "unspecified-bg")))
 
 ;; ---------------------------------------------------------------------------
 ;; Colours pulled from kitty.conf
