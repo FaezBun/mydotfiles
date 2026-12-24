@@ -1,9 +1,24 @@
 ;;; my-keys.el --- Leader key + navigation maps -*- lexical-binding: t; -*-
 
 ;;; Commentary:
-;; ⭐ SEMUA shortcut ada kat sini — nak adjust, cakap je, edit file ni je.
+;; ⭐ SEMUA shortcut ada kat sini — nak adjust, edit file ni je.
 ;; SPC = leader key (macam SpaceVim/Doom). Tekan SPC → which-key popup tunjuk
 ;; semua shortcut yang ada.
+;;
+;; RINGKASAN (penuh: ~/cod/mydotfiles/emacs/CHEATSHEET.md):
+;;   SPC SPC  buffers       SPC f f  find file     SPC d d  dired (ls -la)
+;;   SPC '    terminal      SPC w v  split         SPC c c  compile
+;;   SPC /    ripgrep       SPC x    M-x           SPC q    quit
+;;   SPC n d  daily note    SPC t t  tab baru      gf       jump file:line
+;;   gt/gT    tukar tab     ]e/[e    next/prev error
+;;
+;; CONTOH EDIT:
+;;   (a) Tambah shortcut baru — tambah baris dalam map, contoh dalam
+;;       my/leader-open-map:   "f" #'find-file      → jadikan SPC o f
+;;   (b) Tukar key — tukar "f" kepada huruf lain
+;;   (c) Tukar function — tukar #'find-file kepada command lain
+;;       (tak pasti nama? M-x describe-function)
+;;   Lepas edit: M-x eval-buffer (terus apply) atau restart emacs.
 
 ;;; Code:
 
