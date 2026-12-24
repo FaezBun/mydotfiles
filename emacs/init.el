@@ -51,9 +51,14 @@
                          ("nongnu" . "https://elpa.nongnu.org/nongnu/")
                          ("melpa"  . "https://melpa.org/packages/"))
       package-archive-priorities '(("gnu" . 3) ("nongnu" . 2) ("melpa" . 1)))
-(package-initialize)
-(unless package-archive-contents
-  (package-refresh-contents))
+;; Quickstart: guna activation file siap-siap — JANGAN parse archive MELPA
+;; (~7MB) setiap kali start. Auto-refresh bila install/buang package.
+(setq package-quickstart t
+      package-quickstart-file (expand-file-name "package-quickstart.el" my/data-directory))
+(if (file-exists-p package-quickstart-file)
+    (load package-quickstart-file 'nomessage 'nosuffix)
+  (package-initialize)
+  (package-quickstart-refresh))
 
 (require 'use-package)
 (setq use-package-always-ensure t)
