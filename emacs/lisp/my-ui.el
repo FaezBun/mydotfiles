@@ -43,6 +43,30 @@
 (set-face-attribute 'line-number-current-line nil :foreground "#bbc2cf" :background 'unspecified)
 
 ;; ---------------------------------------------------------------------------
+;; Mode line: clean macam vim — MODE, buffer, (major), line:col
+;; Buang semua sampah: -UUU:@%*- (coding system), F10 (frame), minor-mode
+;; lighters (WK, unimpaired dll). Warna ikut mode macam statusline vim.
+;; ---------------------------------------------------------------------------
+(setq-default mode-line-format
+              (list
+               " "
+               '(:eval (propertize
+                        (upcase (symbol-name (or evil-state 'emacs)))
+                        'face (list :weight 'bold
+                                    :foreground (pcase evil-state
+                                                  ('normal  "#98be65")
+                                                  ('insert  "#51afef")
+                                                  ('visual  "#c678dd")
+                                                  ('replace "#ecbe7b")
+                                                  (_        "#bbc2cf")))))
+               "  %b"
+               "  ("
+               '(:eval mode-name)
+               ")"
+               "  %l:%c"
+               '(:eval (when (buffer-modified-p) "  [+]"))))
+
+;; ---------------------------------------------------------------------------
 ;; Chrome minimal
 ;; ---------------------------------------------------------------------------
 (blink-cursor-mode 0)                       ;; solid cursor like kitty
