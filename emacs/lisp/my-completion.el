@@ -20,6 +20,9 @@
         corfu-cycle t
         corfu-preselect 'first
         corfu-on-exact-match nil)         ;; never auto-accept; RET always decides
+  ;; Vertico handles minibuffer completion — jangan biar corfu-auto kacau
+  ;; prompt evil-ex (:w, :q dll) atau minibuffer lain
+  (add-hook 'minibuffer-setup-hook (lambda () (setq-local corfu-auto nil)))
   ;; TAB / S-Tab / RET behave like the coc.nvim config in init.vim
   (define-key corfu-map (kbd "TAB") #'corfu-next)
   (define-key corfu-map (kbd "<tab>") #'corfu-next)

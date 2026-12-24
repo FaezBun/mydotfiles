@@ -124,6 +124,11 @@
 ;; ---------------------------------------------------------------------------
 ;; Completion: /commands and [[wikilinks]]
 ;; ---------------------------------------------------------------------------
+(defun my/notes--exit-status (args)
+  "Extract completion status from exit-function ARGS.
+Corfu calls exit-fns with (STR STATUS), the capf spec says (STATUS)."
+  (if (memq (car args) '(finished sole exact)) (car args) (cadr args)))
+
 (defun my/slash-completion-at-point ()
   "Complete /commands in markdown buffers."
   (when (and (derived-mode-p 'markdown-mode)
@@ -133,13 +138,20 @@
       (list start (point)
             (mapcar (lambda (c) (concat "/" (car c))) my/slash-commands)
             :exit-function
-            (lambda (status)
-              (when (memq status '(finished sole exact))
-                (let* ((typed (buffer-substring-no-properties start (point)))
-                       (fn (cdr (assoc (substring typed 1) my/slash-commands))))
-                  (when fn
-                    (delete-region start (point))
-                    (funcall fn)))))))))
+            (lambda (&rest args)
+              (let ((status (my/notes--exit-status args))
+                    (str (car args)))
+                (when (memq status '(finished sole exact))
+                  (let* ((typed (if (stringp str)
+                                    (substring-no-properties str)
+                                  (buffer-substring-no-properties start (point))))
+                         (name (if (string-prefix-p "/" typed)
+                                   (substring typed 1)
+                                 typed))
+                         (fn (cdr (assoc name my/slash-commands))))
+                    (when fn
+                      (delete-region start (point))
+                      (funcall fn))))))))))
 
 (defun my/wikilink-completion-at-point ()
   "Complete [[wikilinks]] to notes in the vaults."
@@ -148,8 +160,8 @@
     (let ((start (match-beginning 1)))
       (list start (point) (my/notes--titles)
             :exit-function
-            (lambda (status)
-              (when (memq status '(finished sole exact))
+            (lambda (&rest args)
+              (when (memq (my/notes--exit-status args) '(finished sole exact))
                 (unless (looking-at "\\]\\]")
                   (insert "]]"))))))))
 
