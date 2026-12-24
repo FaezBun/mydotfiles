@@ -28,7 +28,7 @@
       vc-follow-symlinks t)                      ;; dotfiles are symlinks!
 (defalias 'yes-or-no-p 'y-or-n-p)
 (setq use-short-answers t
-      confirm-kill-emacs 'y-or-n-p
+      confirm-kill-emacs nil              ;; exit terus, tak payah y/n
       ring-bell-function 'ignore
       sentence-end-double-space nil)
 

@@ -19,10 +19,13 @@
 (set-face-attribute 'default nil :family "JetBrains Mono" :height 120)
 
 ;; ---------------------------------------------------------------------------
-;; Transparency: background_opacity 0.7 (wallpaper shows through)
+;; Background: opacity DIBUANG (buruk untuk mata). GUI Emacs tak boleh render
+;; gambar sebagai background dalam frame (feature belum masuk upstream —
+;; bug#16992). Cara dapatkan wallpaper macam kitty: taip `emacs` dalam kitty —
+;; kitty render ~/pic/wallpaper.jpg kat belakang teks, sama macam nvim kau.
 ;; ---------------------------------------------------------------------------
-(set-frame-parameter nil 'alpha-background 70)
-(add-to-list 'default-frame-alist '(alpha-background . 70))
+(set-frame-parameter nil 'alpha-background 100)
+(add-to-list 'default-frame-alist '(alpha-background . 100))
 
 ;; ---------------------------------------------------------------------------
 ;; Colours pulled from kitty.conf
