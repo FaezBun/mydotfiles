@@ -16,6 +16,8 @@
         dired-dwim-target t
         dired-recursive-copies 'always
         dired-recursive-deletes 'top
+        dired-deletion-confirmer (lambda (_) t)  ;; TERUS padam — takyah tanya apa-apa
+        dired-clean-confirm-killing-deleted-buffers nil  ;; jangan tanya pasal buffer pulak
         dired-kill-when-opening-new-dired-buffer t))
 
 (use-package wdired
