@@ -27,7 +27,7 @@
 (defvar my/notes-templates-directory "~/cod/Vexo/templates"
   "Templates folder for `my/notes-insert-template'.")
 
-(defvar my/slash-date-format "%Y-%m-%d"
+(defvar my/slash-date-format "%d/%m/%Y"
   "Date format for /date and /datetime.")
 
 (defvar my/slash-time-format "%H:%M"
