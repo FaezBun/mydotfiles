@@ -119,7 +119,7 @@ Nak tukar shortcut? Semua duduk dalam `~/cod/mydotfiles/emacs/lisp/my-keys.el` �
 - `find-file` atas **folder** = buka Dired — itu normal, bukan error (`h`/`l` untuk naik/masuk, `f`/`RET` = buka file)
 - `SPC` leader jalan dalam **Dired** & semua buffer (takde dah kes "SPC f f tak jadi")
 - Dired: `d` = tanda je, `x` = baru padam (tanya confirm)
-- Delete = **permanent** (tak masuk Trash) — sebab tu `x`/`D` ada tanya confirm dulu
+- Delete = **terus ke recycle bin** (tanpa tanya) — boleh restore dari Trash kalau tersilap
 - **Autosave dimatikan** — tiada file `#...#`, tiada prompt "recover auto-saved file"
 
 ---

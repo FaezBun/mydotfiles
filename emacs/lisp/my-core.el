@@ -27,6 +27,7 @@
                                             ;; tiada prompt "recover auto-saved file")
       create-lockfiles nil
       require-final-newline t
+      delete-by-moving-to-trash t           ;; delete TERUS ke recycle bin (auto, tanpa confirm)
       vc-follow-symlinks t)                      ;; dotfiles are symlinks!
 (defalias 'yes-or-no-p 'y-or-n-p)
 (setq use-short-answers t
